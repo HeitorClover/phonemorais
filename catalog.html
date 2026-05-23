@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo — Phones Morais</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="index.html">Início</a></li>
+        <li class="breadcrumb-item active text-muted-pm">Catálogo</li>
+      </ol>
+    </nav>
+
+    <div class="row g-4">
+      <!-- Filtros -->
+      <aside class="col-lg-3">
+        <div class="pm-surface p-3" style="position:sticky;top:80px;">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <strong>Filtros</strong>
+            <button class="btn btn-link btn-sm p-0 text-muted-pm" id="clearFilters">Limpar</button>
+          </div>
+
+          <div class="filter-section mb-4">
+            <h6>Categoria</h6>
+            <div id="catList" class="filter-list"></div>
+          </div>
+
+          <div class="filter-section mb-4">
+            <h6>Marca</h6>
+            <div id="brandList" class="filter-list"></div>
+          </div>
+
+          <div class="filter-section">
+            <h6>Preço (R$)</h6>
+            <div class="d-flex gap-2 align-items-center">
+              <input type="number" class="form-control form-control-sm" id="minPrice" placeholder="mín" min="0">
+              <span class="text-muted-pm">—</span>
+              <input type="number" class="form-control form-control-sm" id="maxPrice" placeholder="máx" min="0">
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Grid -->
+      <main class="col-lg-9">
+        <h1 class="h4 mb-3">Catálogo</h1>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-8">
+            <input type="search" class="form-control" id="search" placeholder="Buscar por nome ou marca...">
+          </div>
+          <div class="col-md-4">
+            <select class="form-select" id="sort">
+              <option value="relevance">Mais relevantes</option>
+              <option value="price-asc">Menor preço</option>
+              <option value="price-desc">Maior preço</option>
+              <option value="name">Nome (A–Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="activeFilters" class="mb-3" style="display:none;"></div>
+
+        <div class="text-muted-pm small mb-3" id="resultCount"></div>
+
+        <div class="row g-3" id="productGrid"></div>
+        <div id="emptyState" style="display:none;"></div>
+      </main>
+    </div>
+  </div>
+
+  <div id="footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async () => {
+    await PM.init('catalog');
+    const grid = document.getElementById('productGrid');
+    const empty = document.getElementById('emptyState');
+    const countEl = document.getElementById('resultCount');
+    const activeBar = document.getElementById('activeFilters');
+    const all = PM.getProducts();
+    const cats = [...new Set(all.map(p => p.category))].sort();
+    const brands = [...new Set(all.map(p => p.brand))].sort();
+
+    const params = new URLSearchParams(location.search);
+    let activeCats = new Set(params.get('cat') ? [params.get('cat')] : []);
+    let activeBrands = new Set();
+
+    function renderFilterList(containerId, items, activeSet) {
+      document.getElementById(containerId).innerHTML = items.map(v => `
+        <label class="filter-item">
+          <input type="checkbox" value="${v}" ${activeSet.has(v)?'checked':''}>
+          <span>${v}</span>
+        </label>`).join('');
+    }
+    renderFilterList('catList', cats, activeCats);
+    renderFilterList('brandList', brands, activeBrands);
+
+    document.querySelectorAll('#catList input').forEach(el => el.onchange = () => {
+      el.checked ? activeCats.add(el.value) : activeCats.delete(el.value);
+      render();
+    });
+    document.querySelectorAll('#brandList input').forEach(el => el.onchange = () => {
+      el.checked ? activeBrands.add(el.value) : activeBrands.delete(el.value);
+      render();
+    });
+
+    ['search','minPrice','maxPrice','sort'].forEach(id =>
+      document.getElementById(id).addEventListener('input', render));
+
+    document.getElementById('clearFilters').onclick = () => {
+      activeCats.clear(); activeBrands.clear();
+      document.querySelectorAll('.filter-item input').forEach(c => c.checked = false);
+      ['search','minPrice','maxPrice'].forEach(id => document.getElementById(id).value='');
+      document.getElementById('sort').value = 'relevance';
+      render();
+    };
+
+    function renderActiveBar() {
+      const tags = [];
+      activeCats.forEach(c => tags.push({label:c, type:'cat', value:c}));
+      activeBrands.forEach(b => tags.push({label:b, type:'brand', value:b}));
+      const min = document.getElementById('minPrice').value;
+      const max = document.getElementById('maxPrice').value;
+      if (min || max) tags.push({label:`R$ ${min||0} – ${max||'∞'}`, type:'price'});
+
+      if (!tags.length) { activeBar.style.display = 'none'; return; }
+      activeBar.style.display = 'flex';
+      activeBar.innerHTML = tags.map(t =>
+        `<span class="active-filter">${t.label}<button data-type="${t.type}" data-value="${t.value||''}" aria-label="Remover">×</button></span>`
+      ).join('');
+      activeBar.querySelectorAll('button').forEach(b => b.onclick = () => {
+        const {type, value} = b.dataset;
+        if (type === 'cat') { activeCats.delete(value); document.querySelector(`#catList input[value="${value}"]`).checked = false; }
+        else if (type === 'brand') { activeBrands.delete(value); document.querySelector(`#brandList input[value="${value}"]`).checked = false; }
+        else if (type === 'price') { document.getElementById('minPrice').value=''; document.getElementById('maxPrice').value=''; }
+        render();
+      });
+    }
+
+    function render() {
+      const q = document.getElementById('search').value.toLowerCase().trim();
+      const min = parseFloat(document.getElementById('minPrice').value) || 0;
+      const max = parseFloat(document.getElementById('maxPrice').value) || Infinity;
+      const sort = document.getElementById('sort').value;
+      const wishlist = PM.getWishlist();
+
+      let list = all.filter(p =>
+        (!q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q)) &&
+        (!activeCats.size || activeCats.has(p.category)) &&
+        (!activeBrands.size || activeBrands.has(p.brand)) &&
+        p.price >= min && p.price <= max
+      );
+
+      if (sort === 'price-asc') list.sort((a,b)=>a.price-b.price);
+      else if (sort === 'price-desc') list.sort((a,b)=>b.price-a.price);
+      else if (sort === 'name') list.sort((a,b)=>a.name.localeCompare(b.name));
+
+      renderActiveBar();
+      countEl.textContent = list.length + ' produto' + (list.length !== 1 ? 's' : '');
+
+      if (!list.length) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+        empty.innerHTML = `<div class="empty-state pm-surface">
+          <h5>Nenhum produto encontrado</h5>
+          <p class="text-muted-pm">Tente outra busca ou remova alguns filtros.</p></div>`;
+        return;
+      }
+      empty.style.display = 'none';
+
+      grid.innerHTML = list.map(p => {
+        const fav = wishlist.includes(p.id);
+        const rating = PM.avgRating(p.id);
+        return `
+        <div class="col-lg-4 col-md-6">
+          <div class="pm-card product-card h-100">
+            <div class="img-wrap" onclick="location.href='product.html?id=${p.id}'">
+              <button class="fav-btn ${fav?'active':''}" onclick="event.stopPropagation();toggleFav('${p.id}',this)" aria-label="Favoritar">
+                <i class="fa-${fav?'solid':'regular'} fa-heart"></i>
+              </button>
+              <img src="${p.image}" alt="${p.name}" loading="lazy">
+              ${p.oldPrice ? '<span class="tag" style="position:absolute;top:10px;left:10px;">-' + Math.round((1 - p.price/p.oldPrice)*100) + '%</span>' : ''}
+            </div>
+            <div class="body">
+              <div class="brand">${p.brand}</div>
+              <div class="title" onclick="location.href='product.html?id=${p.id}'" style="cursor:pointer;">${p.name}</div>
+              ${rating ? PM.stars(rating) + '<span class="text-muted-pm small ms-1">('+ PM.getReviews(p.id).length +')</span>' : '<span class="text-muted-pm small">Sem avaliações</span>'}
+              <div class="price">${PM.fmtPrice(p.price)}${p.oldPrice ? '<span class="old-price">'+PM.fmtPrice(p.oldPrice)+'</span>' : ''}</div>
+              ${p.stock === 0 ? '<div class="out-of-stock">Esgotado</div>' :
+                p.stock <= 5 ? '<div class="stock-warn">Últimas '+p.stock+' unidades</div>' :
+                '<div class="text-muted-pm small">Em estoque</div>'}
+              <button class="btn-neon mt-2" ${p.stock===0?'disabled':''} onclick="addCart('${p.id}')">
+                ${p.stock===0?'Indisponível':'Adicionar ao carrinho'}
+              </button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function addCart(id) {
+      const u = PM.currentUser();
+      if (!u) { PM.toast({type:'warning',title:'Login necessário',msg:'Entre como cliente para comprar.'}); setTimeout(()=>location.href='login.html',900); return; }
+      if (u.role !== 'client') return PM.toast({type:'warning',title:'Acesso restrito',msg:'Somente clientes podem comprar.'});
+      PM.addToCart(id);
+    }
+    window.toggleFav = async function(id, btn) {
+      const u = PM.currentUser();
+      if (!u || u.role !== 'client') { PM.toast({type:'warning',title:'Login necessário',msg:'Entre como cliente para favoritar.'}); return; }
+      const active = await PM.toggleWishlist(id);
+      btn.classList.toggle('active', active);
+      btn.querySelector('i').className = 'fa-' + (active?'solid':'regular') + ' fa-heart';
+    }
+    window.addCart = addCart;
+    render();
+    })();
+  </script>
+</body>
+</html>

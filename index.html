@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phones Morais — Loja virtual de celulares</title>
+  <meta name="description" content="A melhor loja virtual de celulares. iPhone, Samsung, Xiaomi e mais com preços incríveis.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <!-- HERO -->
+  <section class="pm-hero">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+          <h1 class="mt-3">Smartphones com bom preço e entrega rápida.</h1>
+          <p class="lead mt-3 text-muted-pm">iPhone, Samsung, Xiaomi, Motorola e Realme. Garantia oficial, pagamento em até 12x e suporte de verdade.</p>
+          <div class="d-flex gap-2 flex-wrap mt-4">
+            <a href="catalog.html" class="btn-neon">Ver catálogo</a>
+            <a href="register.html" class="btn-ghost">Criar conta</a>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="row g-3">
+            <div class="col-4"><div class="small text-muted-pm">Produtos</div><div class="h4 mb-0">8+</div></div>
+            <div class="col-4"><div class="small text-muted-pm">Marcas</div><div class="h4 mb-0">5</div></div>
+            <div class="col-4"><div class="small text-muted-pm">Garantia</div><div class="h4 mb-0">12 meses</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENEFÍCIOS -->
+  <section class="container py-5">
+    <div class="row g-3">
+      <div class="col-md-3 col-6"><div class="pm-card p-3 h-100">
+        <div class="fw-semibold">Frete rápido</div><div class="small text-muted-pm">Entrega em todo o Brasil</div>
+      </div></div>
+      <div class="col-md-3 col-6"><div class="pm-card p-3 h-100">
+        <div class="fw-semibold">Compra segura</div><div class="small text-muted-pm">Site protegido por SSL</div>
+      </div></div>
+      <div class="col-md-3 col-6"><div class="pm-card p-3 h-100">
+        <div class="fw-semibold">Pix ou cartão</div><div class="small text-muted-pm">Em até 12x sem juros</div>
+      </div></div>
+      <div class="col-md-3 col-6"><div class="pm-card p-3 h-100">
+        <div class="fw-semibold">Suporte</div><div class="small text-muted-pm">Atendimento de segunda a sábado</div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- DESTAQUES -->
+  <section class="container pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+      <h2 class="h4 mb-0">Destaques</h2>
+      <a href="catalog.html" class="btn-ghost">Ver tudo</a>
+    </div>
+    <div class="row g-3" id="featuredGrid"></div>
+  </section>
+
+  <div id="footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async () => {
+    await PM.init('home');
+    const grid = document.getElementById('featuredGrid');
+    const featured = PM.getProducts().slice(0, 4);
+    grid.innerHTML = featured.map(p => `
+      <div class="col-lg-3 col-md-4 col-6">
+        <div class="pm-card product-card" onclick="location.href='product.html?id=${p.id}'">
+          <div class="img-wrap">
+            <img src="${p.image}" alt="${p.name}" loading="lazy">
+            ${p.oldPrice ? '<span class="tag" style="position:absolute;top:10px;left:10px;">-' + Math.round((1 - p.price/p.oldPrice)*100) + '%</span>' : ''}
+          </div>
+          <div class="body">
+            <div class="brand">${p.brand}</div>
+            <div class="title">${p.name}</div>
+            <div class="price">${PM.fmtPrice(p.price)}${p.oldPrice ? '<span class="old-price">' + PM.fmtPrice(p.oldPrice) + '</span>' : ''}</div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+    })();
+  </script>
+</body>
+</html>

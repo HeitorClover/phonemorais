@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Empresa — Phones Morais</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="navbar"></div>
+  <div class="container py-4">
+    <h1 class="h4 mb-4"><i class="fa-solid fa-briefcase me-2" style="color:var(--neon);"></i>Painel da Empresa</h1>
+
+    <div class="row g-3 mb-4" id="stats"></div>
+
+    <ul class="nav nav-pills mb-3 gap-2">
+      <li><button class="btn-ghost active" data-tab="stock">Estoque</button></li>
+      <li><button class="btn-ghost" data-tab="sales">Vendas</button></li>
+    </ul>
+
+    <div id="tabContent"></div>
+  </div>
+
+  <!-- Modal estoque -->
+  <div class="modal fade" id="stockModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="stockForm">
+          <div class="modal-header"><h5 class="modal-title">Ajustar estoque</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body">
+            <input type="hidden" id="s_id">
+            <div class="mb-3"><label class="form-label">Produto</label><input class="form-control" id="s_name" disabled></div>
+            <div class="mb-3"><label class="form-label">Estoque atual</label><input class="form-control" id="s_current" disabled></div>
+            <div class="mb-3"><label class="form-label">Novo estoque *</label><input type="number" min="0" class="form-control" id="s_new" required></div>
+            <div class="mb-3"><label class="form-label">Preço (R$)</label><input type="number" step="0.01" class="form-control" id="s_price"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn-neon">Salvar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer"></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async () => {
+    await PM.init('company');
+    const u = PM.requireAuth(['company']);
+    if (u) await renderAll();
+    window.openStock = openStock;
+
+    function myProducts() { return PM.getProducts().filter(p => p.ownerId == u.id); }
+    async function mySales() {
+      const all = await PM.getAllOrders();
+      return all
+        .map(o => ({ ...o, items: o.items.filter(i => i.ownerId == u.id) }))
+        .filter(o => o.items.length);
+    }
+    async function renderAll() {
+      await renderStats();
+      await renderTab('stock');
+      document.querySelectorAll('[data-tab]').forEach(b => b.onclick = async () => {
+        document.querySelectorAll('[data-tab]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); await renderTab(b.dataset.tab);
+      });
+    }
+    async function renderStats() {
+      const prods = myProducts();
+      const sales = await mySales();
+      const revenue = sales.reduce((s,o)=>s + o.items.reduce((a,i)=>a + i.price*i.qty, 0), 0);
+      const lowStock = prods.filter(p=>p.stock>0 && p.stock<=5).length;
+      const outStock = prods.filter(p=>p.stock===0).length;
+      document.getElementById('stats').innerHTML = [
+        {label:'Receita gerada', val: PM.fmtPrice(revenue), icon:'dollar-sign'},
+        {label:'Vendas', val: sales.length, icon:'cart-shopping'},
+        {label:'Estoque baixo', val: lowStock, icon:'triangle-exclamation'},
+        {label:'Esgotados', val: outStock, icon:'circle-xmark'}
+      ].map(s=>`<div class="col-md-3 col-6"><div class="stat-card">
+        <i class="bg-icon fa-solid fa-${s.icon}"></i>
+        <div class="label">${s.label}</div>
+        <div class="value">${s.val}</div></div></div>`).join('');
+    }
+    async function renderTab(tab) {
+      const c = document.getElementById('tabContent');
+      if (tab === 'stock') {
+        const list = myProducts();
+        c.innerHTML = `<div class="table-responsive"><table class="pm-table">
+          <thead><tr><th>Produto</th><th>Preço</th><th>Estoque</th><th>Status</th><th>Ação</th></tr></thead>
+          <tbody>${list.length ? list.map(p=>`
+            <tr>
+              <td><div class="d-flex align-items-center gap-2"><img src="${p.image}" style="width:40px;height:40px;object-fit:contain;background:var(--bg-elev-2);border-radius:6px;padding:3px;"><div><div>${p.name}</div><div class="small text-muted-pm">${p.brand}</div></div></div></td>
+              <td>${PM.fmtPrice(p.price)}</td>
+              <td><strong style="color:${p.stock===0?'var(--danger)':p.stock<=5?'var(--warning)':'var(--text)'};">${p.stock}</strong></td>
+              <td>${p.stock===0?'<span class="tag" style="color:var(--danger);background:rgba(255,77,109,.1);border-color:rgba(255,77,109,.3);">Esgotado</span>':p.stock<=5?'<span class="tag" style="color:var(--warning);background:rgba(255,200,87,.1);border-color:rgba(255,200,87,.3);">Baixo</span>':'<span class="tag">OK</span>'}</td>
+              <td><button class="btn-ghost btn-sm" onclick="openStock('${p.id}')"><i class="fa-solid fa-pen me-1"></i>Ajustar</button></td>
+            </tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted-pm py-4">Nenhum produto cadastrado para sua empresa. Contate o admin.</td></tr>'}
+          </tbody></table></div>`;
+      } else {
+        const sales = await mySales();
+        c.innerHTML = `<div class="table-responsive"><table class="pm-table">
+          <thead><tr><th>Pedido</th><th>Cliente</th><th>Data</th><th>Itens</th><th>Total</th><th>Status</th></tr></thead>
+          <tbody>${sales.length ? sales.map(o=>{
+            const tot = o.items.reduce((a,i)=>a+i.price*i.qty,0);
+            return `<tr>
+              <td><strong>${o.id}</strong></td><td>${o.userName}</td><td>${PM.fmtDate(o.createdAt)}</td>
+              <td>${o.items.map(i=>i.qty+'× '+i.name).join('<br>')}</td>
+              <td style="color:var(--neon);">${PM.fmtPrice(tot)}</td>
+              <td><span class="tag tag-neon">${o.status}</span></td>
+            </tr>`;
+          }).join('') : '<tr><td colspan="6" class="text-center text-muted-pm py-4">Sem vendas ainda.</td></tr>'}</tbody></table></div>`;
+      }
+    }
+    function openStock(id) {
+      const p = PM.getProduct(id);
+      document.getElementById('s_id').value = id;
+      document.getElementById('s_name').value = p.name;
+      document.getElementById('s_current').value = p.stock;
+      document.getElementById('s_new').value = p.stock;
+      document.getElementById('s_price').value = p.price;
+      new bootstrap.Modal(document.getElementById('stockModal')).show();
+    }
+    document.getElementById('stockForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('s_id').value;
+      const p = PM.getProduct(id);
+      p.stock = parseInt(document.getElementById('s_new').value);
+      const np = parseFloat(document.getElementById('s_price').value);
+      if (np && np > 0) p.price = np;
+      await PM.saveProduct(p);
+      PM.toast({type:'success',title:'Atualizado',msg:p.name+' — '+p.stock+' unidades'});
+      bootstrap.Modal.getInstance(document.getElementById('stockModal')).hide();
+      await renderTab('stock'); await renderStats();
+    });
+    })();
+  </script>
+</body>
+</html>

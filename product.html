@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Produto — Phones Morais</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="navbar"></div>
+  <div class="container py-4" id="content"></div>
+  <div id="footer"></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async () => {
+    await PM.init('catalog');
+    const id = new URLSearchParams(location.search).get('id');
+    await PM.loadReviews(id);
+    const p = PM.getProduct(id);
+    const c = document.getElementById('content');
+    if (!p) {
+      c.innerHTML = `<div class="empty-state pm-surface"><i class="fa-solid fa-circle-question"></i><h5>Produto não encontrado</h5><a href="catalog.html" class="btn-neon mt-2">Voltar ao catálogo</a></div>`;
+    } else {
+      const u = PM.currentUser();
+      const fav = PM.getWishlist().includes(p.id);
+      const reviews = PM.getReviews(p.id);
+      const avg = PM.avgRating(p.id);
+      c.innerHTML = `
+        <nav aria-label="breadcrumb" class="mb-3"><ol class="breadcrumb small">
+          <li class="breadcrumb-item"><a href="index.html">Início</a></li>
+          <li class="breadcrumb-item"><a href="catalog.html">Catálogo</a></li>
+          <li class="breadcrumb-item active text-muted-pm">${p.name}</li>
+        </ol></nav>
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <div class="pm-card p-4 text-center" style="min-height:400px;display:flex;align-items:center;justify-content:center;">
+              <img src="${p.image}" alt="${p.name}" style="max-width:100%;max-height:400px;object-fit:contain;">
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="brand text-muted-pm" style="text-transform:uppercase;font-size:.85rem;letter-spacing:1px;">${p.brand} • ${p.category}</div>
+            <h1 class="h3 mt-1">${p.name}</h1>
+            <div class="mt-2">${avg ? PM.stars(avg)+'<span class="text-muted-pm ms-2 small">'+avg.toFixed(1)+' ('+reviews.length+' avaliações)</span>' : '<span class="text-muted-pm small">Ainda sem avaliações</span>'}</div>
+            <div class="my-3" style="font-size:2rem;font-weight:700;color:var(--neon);">${PM.fmtPrice(p.price)}
+              ${p.oldPrice ? '<span class="old-price" style="font-size:1rem;margin-left:.5rem;">'+PM.fmtPrice(p.oldPrice)+'</span>' : ''}</div>
+            <div class="small text-muted-pm mb-3">ou 12x de ${PM.fmtPrice(p.price/12)} sem juros</div>
+            ${p.stock === 0 ? '<div class="out-of-stock mb-3"><i class="fa-solid fa-circle-xmark me-1"></i>Produto esgotado</div>' :
+              p.stock <= 5 ? '<div class="stock-warn mb-3"><i class="fa-solid fa-triangle-exclamation me-1"></i>Restam apenas '+p.stock+' unidades!</div>' :
+              '<div class="text-muted-pm small mb-3"><i class="fa-solid fa-check me-1" style="color:var(--success);"></i>'+p.stock+' em estoque</div>'}
+            <p>${p.description}</p>
+            <div class="d-flex gap-2 align-items-center mt-3 mb-3">
+              <div class="qty-control"><button onclick="changeQty(-1)">−</button><input type="number" id="qty" value="1" min="1" max="${p.stock}"><button onclick="changeQty(1)">+</button></div>
+              <button class="btn-neon flex-fill" id="buyBtn" ${p.stock===0?'disabled':''}><i class="fa-solid fa-cart-plus me-2"></i>Adicionar ao carrinho</button>
+              <button class="pm-icon-btn" id="favBtn" aria-label="Favoritar"><i class="fa-${fav?'solid':'regular'} fa-heart" style="${fav?'color:var(--danger);':''}"></i></button>
+            </div>
+            <hr style="border-color:var(--border);">
+            <h5 class="h6 mt-3"><i class="fa-solid fa-microchip me-1" style="color:var(--neon);"></i>Especificações</h5>
+            <div class="row g-2 small">
+              ${Object.entries(p.specs || {}).map(([k,v]) => `
+                <div class="col-6"><div class="pm-surface p-2"><div class="text-muted-pm text-uppercase" style="font-size:.7rem;letter-spacing:.5px;">${k}</div><div class="fw-semibold">${v}</div></div></div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="row mt-5">
+          <div class="col-lg-8">
+            <h4><i class="fa-solid fa-comments me-2" style="color:var(--neon);"></i>Avaliações dos clientes</h4>
+            <div id="reviewList" class="mt-3"></div>
+          </div>
+          <div class="col-lg-4">
+            <div class="pm-surface p-3">
+              <h6>Deixe sua avaliação</h6>
+              ${u && u.role === 'client' ? `
+                <form id="reviewForm">
+                  <div class="stars input mb-2" id="ratingInput">
+                    ${[1,2,3,4,5].map(i=>`<i class="fa-regular fa-star" data-r="${i}"></i>`).join('')}
+                  </div>
+                  <textarea class="form-control" id="comment" rows="3" placeholder="Compartilhe sua experiência..." required minlength="5"></textarea>
+                  <button class="btn-neon w-100 mt-2" type="submit">Enviar avaliação</button>
+                </form>` : `<p class="small text-muted-pm">Faça login como cliente para avaliar.</p><a href="login.html" class="btn-ghost w-100">Entrar</a>`}
+            </div>
+          </div>
+        </div>`;
+
+      // Events
+      window.changeQty = d => {
+        const q = document.getElementById('qty');
+        const v = Math.max(1, Math.min(p.stock, parseInt(q.value||1) + d));
+        q.value = v;
+      };
+      document.getElementById('buyBtn')?.addEventListener('click', () => {
+        if (!u) { PM.toast({type:'warning',title:'Login necessário',msg:'Entre como cliente.'}); setTimeout(()=>location.href='login.html',900); return; }
+        if (u.role !== 'client') return PM.toast({type:'warning',title:'Apenas clientes',msg:'Comprar requer conta de cliente.'});
+        PM.addToCart(p.id, parseInt(document.getElementById('qty').value));
+      });
+      document.getElementById('favBtn').addEventListener('click', async e => {
+        const active = await PM.toggleWishlist(p.id);
+        const i = e.currentTarget.querySelector('i');
+        i.className = 'fa-' + (active?'solid':'regular') + ' fa-heart';
+        i.style.color = active ? 'var(--danger)' : '';
+      });
+
+      // Reviews list
+      const list = document.getElementById('reviewList');
+      list.innerHTML = reviews.length ? reviews.map(r => `
+        <div class="pm-surface p-3 mb-2">
+          <div class="d-flex justify-content-between"><strong>${r.userName}</strong><span class="text-muted-pm small">${PM.fmtDate(r.createdAt)}</span></div>
+          ${PM.stars(r.rating)}
+          <p class="mb-0 mt-1">${r.comment}</p>
+        </div>`).join('') : '<p class="text-muted-pm">Seja o primeiro a avaliar este produto.</p>';
+
+      // Rating input
+      let chosen = 0;
+      document.querySelectorAll('#ratingInput i').forEach(s => {
+        s.onmouseenter = () => paint(parseInt(s.dataset.r));
+        s.onmouseleave = () => paint(chosen);
+        s.onclick = () => { chosen = parseInt(s.dataset.r); paint(chosen); };
+      });
+      function paint(n) {
+        document.querySelectorAll('#ratingInput i').forEach((s,i)=>{
+          s.className = 'fa-' + (i < n ? 'solid' : 'regular') + ' fa-star';
+        });
+      }
+      document.getElementById('reviewForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const comment = document.getElementById('comment').value.trim();
+        if (!chosen) return PM.toast({type:'warning',title:'Selecione uma nota',msg:'Clique nas estrelas.'});
+        if (comment.length < 5) return PM.toast({type:'warning',title:'Comentário curto',msg:'Mínimo 5 caracteres.'});
+        await PM.addReview(p.id, chosen, comment);
+        PM.toast({type:'success',title:'Avaliação enviada',msg:'Obrigado pelo feedback!'});
+        setTimeout(()=>location.reload(), 800);
+      });
+    }
+    })();
+  </script>
+</body>
+</html>
