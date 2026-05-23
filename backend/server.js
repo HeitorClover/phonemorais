@@ -30,6 +30,32 @@ const pool = mysql.createPool({
 const ok = (res, data) => res.json(data);
 const fail = (res, code, msg) => res.status(code).json({ error: msg });
 
+// Healthcheck — não toca no banco
+app.get('/api/health', (req, res) => {
+  res.json({
+    ok: true,
+    env: {
+      DB_HOST: process.env.DB_HOST ? 'set' : 'MISSING',
+      DB_PORT: process.env.DB_PORT ? 'set' : 'MISSING',
+      DB_USER: process.env.DB_USER ? 'set' : 'MISSING',
+      DB_PASSWORD: process.env.DB_PASSWORD ? 'set' : 'MISSING',
+      DB_NAME: process.env.DB_NAME ? 'set' : 'MISSING',
+      DB_SSL: process.env.DB_SSL || 'unset'
+    },
+    node: process.version
+  });
+});
+
+// Ping DB
+app.get('/api/db-ping', async (req, res) => {
+  try {
+    const [r] = await pool.query('SELECT 1 AS ok');
+    res.json({ ok: true, result: r });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message, code: e.code });
+  }
+});
+
 function mapProduct(r) {
   return {
     id: r.id, name: r.name, brand: r.brand, category: r.category,
