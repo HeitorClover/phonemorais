@@ -27,9 +27,18 @@
         </div>
         <div class="col-lg-5">
           <div class="row g-3">
-            <div class="col-4"><div class="small text-muted-pm">Produtos</div><div class="h4 mb-0">8+</div></div>
-            <div class="col-4"><div class="small text-muted-pm">Marcas</div><div class="h4 mb-0">5</div></div>
-            <div class="col-4"><div class="small text-muted-pm">Garantia</div><div class="h4 mb-0">12 meses</div></div>
+            <div class="col-4 text-center">
+              <div class="h2 fw-bold mb-0" style="color:var(--accent);">8+</div>
+              <div class="text-muted-pm" style="font-size:.9rem;">Produtos</div>
+            </div>
+            <div class="col-4 text-center">
+              <div class="h2 fw-bold mb-0" style="color:var(--accent);">5</div>
+              <div class="text-muted-pm" style="font-size:.9rem;">Marcas</div>
+            </div>
+            <div class="col-4 text-center">
+              <div class="h2 fw-bold mb-0" style="color:var(--accent);">12</div>
+              <div class="text-muted-pm" style="font-size:.9rem;">Meses garantia</div>
+            </div>
           </div>
         </div>
       </div>
@@ -39,17 +48,25 @@
   <!-- BENEFÍCIOS -->
   <section class="container py-5">
     <div class="row g-3">
-      <div class="col-md-3 col-6"><div class="pm-card p-3 h-100">
-        <div class="fw-semibold">Frete rápido</div><div class="small text-muted-pm">Entrega em todo o Brasil</div>
+      <div class="col-md-3 col-6"><div class="pm-card benefit-card h-100">
+        <i class="fa-solid fa-truck-fast benefit-icon"></i>
+        <div class="fw-semibold">Frete rápido</div>
+        <div class="small text-muted-pm">Entrega em todo o Brasil</div>
       </div></div>
-      <div class="col-md-3 col-6"><div class="pm-card p-3 h-100">
-        <div class="fw-semibold">Compra segura</div><div class="small text-muted-pm">Site protegido por SSL</div>
+      <div class="col-md-3 col-6"><div class="pm-card benefit-card h-100">
+        <i class="fa-solid fa-shield-halved benefit-icon"></i>
+        <div class="fw-semibold">Compra segura</div>
+        <div class="small text-muted-pm">Site protegido por SSL</div>
       </div></div>
-      <div class="col-md-3 col-6"><div class="pm-card p-3 h-100">
-        <div class="fw-semibold">Pix ou cartão</div><div class="small text-muted-pm">Em até 12x sem juros</div>
+      <div class="col-md-3 col-6"><div class="pm-card benefit-card h-100">
+        <i class="fa-solid fa-credit-card benefit-icon"></i>
+        <div class="fw-semibold">Pix ou cartão</div>
+        <div class="small text-muted-pm">Em até 12x sem juros</div>
       </div></div>
-      <div class="col-md-3 col-6"><div class="pm-card p-3 h-100">
-        <div class="fw-semibold">Suporte</div><div class="small text-muted-pm">Atendimento de segunda a sábado</div>
+      <div class="col-md-3 col-6"><div class="pm-card benefit-card h-100">
+        <i class="fa-solid fa-headset benefit-icon"></i>
+        <div class="fw-semibold">Suporte</div>
+        <div class="small text-muted-pm">Atendimento de segunda a sábado</div>
       </div></div>
     </div>
   </section>
@@ -69,8 +86,19 @@
   <script src="js/app.js"></script>
   <script>
     (async () => {
-    await PM.init('home');
     const grid = document.getElementById('featuredGrid');
+    grid.innerHTML = Array(4).fill(0).map(() => `
+      <div class="col-lg-3 col-md-4 col-6">
+        <div class="pm-card product-card">
+          <div class="img-wrap skeleton-pulse skeleton-img"></div>
+          <div class="body">
+            <div class="skeleton-pulse skeleton-line short"></div>
+            <div class="skeleton-pulse skeleton-line"></div>
+            <div class="skeleton-pulse skeleton-line medium"></div>
+          </div>
+        </div>
+      </div>`).join('');
+    await PM.init('home');
     const featured = PM.getProducts().slice(0, 4);
     grid.innerHTML = featured.map(p => `
       <div class="col-lg-3 col-md-4 col-6">
